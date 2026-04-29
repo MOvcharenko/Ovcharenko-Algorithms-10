@@ -1,15 +1,13 @@
 package visualization;
 
-import separatechaining.SeparateChainingHashST;
-import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.util.LinkedList;
 import java.util.Queue;
+import javax.swing.*;
+import separatechaining.SeparateChainingHashST;
 
 public class HashTableVisualizer extends JPanel {
-    private SeparateChainingHashST<String, String> hashTable;
+    private SeparateChainingHashST<Integer, String> hashTable;
     private final Queue<AnimationStep> animationQueue = new LinkedList<>();
     private final Timer animationTimer;
     private final int stepDelay = 800;
@@ -17,8 +15,8 @@ public class HashTableVisualizer extends JPanel {
     // Visualization state
     private String currentMessage = "";
     private int highlightedBucket = -1;
-    private String highlightedKey = null;
-    private String pendingKey = null;
+    private Integer highlightedKey = null;
+    private Integer pendingKey = null;
     private String pendingValue = null;
     
     // Colors
@@ -34,11 +32,11 @@ public class HashTableVisualizer extends JPanel {
         }
         
         StepType type;
-        String key;
+        Integer key;
         int bucket;
         String message;
         
-        AnimationStep(StepType type, String key, int bucket, String message) {
+        AnimationStep(StepType type, Integer key, int bucket, String message) {
             this.type = type;
             this.key = key;
             this.bucket = bucket;
@@ -55,22 +53,22 @@ public class HashTableVisualizer extends JPanel {
     }
     
     private void initializeSampleData() {
-        hashTable.put("apple", "fruit");
-        hashTable.put("banana", "yellow");
-        hashTable.put("cherry", "red");
-        hashTable.put("date", "sweet");
-        hashTable.put("elderberry", "dark");
+        hashTable.put(1, "apple");
+        hashTable.put(2, "banana");
+        hashTable.put(3, "cherry");
+        hashTable.put(4, "date");
+        hashTable.put(5, "elderberry");
         repaint();
     }
     
-    public void animatePut(String key, String val) {
+    public void animatePut(int key, String val) {
         animationQueue.clear();
         highlightedBucket = -1;
         highlightedKey = null;
         pendingKey = key;
         pendingValue = val;
         
-        currentMessage = "Starting put(\"" + key + "\", \"" + val + "\")";
+        currentMessage = "Starting put(" + key + ", \"" + val + "\")";
         
         // Generate animation steps
         generatePutAnimationSteps(key, val);
@@ -80,12 +78,12 @@ public class HashTableVisualizer extends JPanel {
         }
     }
     
-    private void generatePutAnimationSteps(String key, String val) {
+    private void generatePutAnimationSteps(int key, String val) {
         int bucket = hash(key);
         
         animationQueue.add(new AnimationStep(
             AnimationStep.StepType.COMPUTE_HASH, key, bucket,
-            "Computing hash for \"" + key + "\" -> bucket " + bucket
+            "Computing hash for " + key + " -> bucket " + bucket
         ));
         
         animationQueue.add(new AnimationStep(
@@ -93,42 +91,36 @@ public class HashTableVisualizer extends JPanel {
             "Checking bucket " + bucket
         ));
         
-        // Check if key exists
-        boolean found = false;
-        SeparateChainingHashST<String, String>.Node current = hashTable.getTable()[bucket];
+        // Check the bucket chain and highlight nodes during insertion.
+        boolean duplicateFound = false;
+        SeparateChainingHashST.Node<Integer, String> current = hashTable.getTable()[bucket];
         
         while (current != null) {
             animationQueue.add(new AnimationStep(
-                AnimationStep.StepType.SEARCH_CHAIN, (String)current.key, bucket,
-                "Checking node with key \"" + current.key + "\""
+                AnimationStep.StepType.SEARCH_CHAIN, current.key, bucket,
+                "Checking node with key " + current.key
             ));
             
-            if (key.equals(current.key)) {
-                found = true;
-                break;
+            if (!duplicateFound && current.key.equals(key)) {
+                duplicateFound = true;
+                animationQueue.add(new AnimationStep(
+                    AnimationStep.StepType.FOUND, key, bucket,
+                    "Found existing key " + key + ". Inserting duplicate node in bucket."
+                ));
             }
             current = current.next;
         }
         
-        if (found) {
-            animationQueue.add(new AnimationStep(
-                AnimationStep.StepType.FOUND, key, bucket,
-                "Found existing key \"" + key + "\". Updating value."
-            ));
-            animationQueue.add(new AnimationStep(
-                AnimationStep.StepType.UPDATE_NODE, key, bucket,
-                "Updating value to \"" + val + "\""
-            ));
-        } else {
+        if (!duplicateFound) {
             animationQueue.add(new AnimationStep(
                 AnimationStep.StepType.NOT_FOUND, key, bucket,
-                "Key not found. Inserting new node at bucket " + bucket
-            ));
-            animationQueue.add(new AnimationStep(
-                AnimationStep.StepType.INSERT_NODE, key, bucket,
-                "Inserting \"" + key + "\" -> \"" + val + "\""
+                "Key not found in bucket. Inserting new node at bucket " + bucket
             ));
         }
+        animationQueue.add(new AnimationStep(
+            AnimationStep.StepType.INSERT_NODE, key, bucket,
+            "Inserting " + key + " -> \"" + val + "\""
+        ));
         
         animationQueue.add(new AnimationStep(
             AnimationStep.StepType.COMPLETE, key, bucket,
@@ -136,8 +128,8 @@ public class HashTableVisualizer extends JPanel {
         ));
     }
     
-    private int hash(String key) {
-        return (key.hashCode() & 0x7fffffff) % hashTable.getTableSize();
+    private int hash(int key) {
+        return (Integer.hashCode(key) & 0x7fffffff) % hashTable.getTableSize();
     }
     
     private void processNextAnimationStep() {
@@ -157,18 +149,9 @@ public class HashTableVisualizer extends JPanel {
         highlightedBucket = step.bucket;
         
         switch (step.type) {
-            case COMPUTE_HASH, CHECK_BUCKET -> {
-                highlightedKey = null;
-            }
-            case SEARCH_CHAIN -> {
-                highlightedKey = step.key;
-            }
-            case FOUND -> {
-                highlightedKey = step.key;
-            }
-            case NOT_FOUND -> {
-                highlightedKey = null;
-            }
+            case COMPUTE_HASH, CHECK_BUCKET -> highlightedKey = null;
+            case SEARCH_CHAIN, FOUND -> highlightedKey = step.key;
+            case NOT_FOUND -> highlightedKey = null;
             case INSERT_NODE, UPDATE_NODE -> {
                 if (pendingKey != null && pendingValue != null) {
                     hashTable.put(pendingKey, pendingValue);
@@ -201,12 +184,12 @@ public class HashTableVisualizer extends JPanel {
         int startX = 50;
         int startY = 80;
         int bucketHeight = 60;
-        int bucketWidth = 100;
-        int nodeWidth = 80;
+        int bucketWidth = 150;
+        int nodeWidth = 90;
         int nodeHeight = 30;
         int tableSize = hashTable.getTableSize();
         
-        SeparateChainingHashST<String, String>.Node[] table = hashTable.getTable();
+        SeparateChainingHashST.Node<Integer, String>[] table = hashTable.getTable();
         
         for (int i = 0; i < tableSize; i++) {
             int y = startY + i * bucketHeight;
@@ -214,7 +197,7 @@ public class HashTableVisualizer extends JPanel {
             // Draw bucket index
             g.setColor(Color.BLACK);
             g.setFont(new Font("Arial", Font.BOLD, 12));
-            g.drawString("Bucket " + i, startX - 40, y + bucketHeight/2 + 5);
+            g.drawString(String.valueOf(i), startX - 20, y + bucketHeight/2 + 5);
             
             // Draw bucket background
             if (i == highlightedBucket) {
@@ -227,12 +210,12 @@ public class HashTableVisualizer extends JPanel {
             g.drawRect(startX, y, bucketWidth, bucketHeight);
             
             // Draw nodes in chain
-            int nodeX = startX + bucketWidth + 10;
-            SeparateChainingHashST<String, String>.Node current = table[i];
+            int nodeX = startX + bucketWidth + 20;
+            SeparateChainingHashST.Node<Integer, String> current = table[i];
             
             while (current != null) {
                 // Determine node color
-                if (current.key.equals(highlightedKey)) {
+                if (highlightedKey != null && current.key.equals(highlightedKey)) {
                     g.setColor(SEARCH_COLOR);
                 } else {
                     g.setColor(NODE_COLOR);
@@ -261,7 +244,7 @@ public class HashTableVisualizer extends JPanel {
                     g.fillPolygon(xPoints, yPoints, 3);
                 }
                 
-                nodeX += nodeWidth + 20;
+                nodeX += nodeWidth + 30;
                 current = current.next;
             }
             
@@ -302,10 +285,15 @@ public class HashTableVisualizer extends JPanel {
         g.drawString("Table Size: " + tableSize + " buckets", startX, legendY + 50);
     }
     
+    @Override
+    public Dimension getPreferredSize() {
+        int tableSize = hashTable.getTableSize();
+        return new Dimension(900, Math.max(600, 150 + tableSize * 60 + 100));
+    }
+    
     public static void main(String[] args) {
         JFrame frame = new JFrame("Hash Table Visualization - Separate Chaining");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(900, 800);
         
         HashTableVisualizer visualizer = new HashTableVisualizer();
         JScrollPane scrollPane = new JScrollPane(visualizer);
@@ -330,27 +318,32 @@ public class HashTableVisualizer extends JPanel {
         frame.add(controlPanel, BorderLayout.SOUTH);
         
         putButton.addActionListener(e -> {
-            String key = keyField.getText().trim();
+            String keyText = keyField.getText().trim();
             String val = valField.getText().trim();
-            if (!key.isEmpty() && !val.isEmpty()) {
-                visualizer.animatePut(key, val);
-                keyField.setText("");
-                valField.setText("");
+            if (!keyText.isEmpty() && !val.isEmpty()) {
+                try {
+                    int key = Integer.parseInt(keyText);
+                    visualizer.animatePut(key, val);
+                    keyField.setText("");
+                    valField.setText("");
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(frame, "Key must be an integer.", "Invalid Key", JOptionPane.WARNING_MESSAGE);
+                }
             }
         });
         
         demoButton.addActionListener(e -> {
-            visualizer.animatePut("fig", "purple");
+            visualizer.animatePut(6, "fig");
             
-            Timer t1 = new Timer(3000, ev -> visualizer.animatePut("grape", "green"));
+            Timer t1 = new Timer(3000, ev -> visualizer.animatePut(7, "grape"));
             t1.setRepeats(false);
             t1.start();
             
-            Timer t2 = new Timer(6000, ev -> visualizer.animatePut("apple", "crisp"));
+            Timer t2 = new Timer(6000, ev -> visualizer.animatePut(1, "crisp"));
             t2.setRepeats(false);
             t2.start();
             
-            Timer t3 = new Timer(9000, ev -> visualizer.animatePut("kiwi", "brown"));
+            Timer t3 = new Timer(9000, ev -> visualizer.animatePut(8, "kiwi"));
             t3.setRepeats(false);
             t3.start();
         });
@@ -366,6 +359,8 @@ public class HashTableVisualizer extends JPanel {
             visualizer.repaint();
         });
         
+        frame.setSize(900, 700);
+        frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
 }

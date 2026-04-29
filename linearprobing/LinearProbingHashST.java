@@ -5,14 +5,18 @@ public class LinearProbingHashST<Key, Value> {
     private int M = 16;  // size of linear-probing table
     private Entry<Key, Value>[] table;  // single array for key-value pairs
     
-    private static class Entry<Key, Value> {
-        Key key;
-        Value val;
+    // Changed from private to public static for accessibility
+    public static class Entry<Key, Value> {
+        public Key key;
+        public Value val;
         
         Entry(Key key, Value val) {
             this.key = key;
             this.val = val;
         }
+        
+        public Key getKey() { return key; }
+        public Value getVal() { return val; }
     }
     
     public LinearProbingHashST() {

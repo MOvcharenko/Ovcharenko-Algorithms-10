@@ -88,9 +88,9 @@ public class LinearProbingDriver {
         System.out.println("key3: " + probeTest.get(key3));
         System.out.println("key4: " + probeTest.get(key4));
         
-        // Show cluster
+        // Show cluster using proper generic type
         System.out.println("\nTable contents showing cluster:");
-        LinearProbingHashST.Entry[] table = probeTest.getTable();
+        LinearProbingHashST.Entry<TestKey, String>[] table = probeTest.getTable();
         for (int i = 0; i < table.length; i++) {
             if (table[i] != null) {
                 System.out.println("Index " + i + ": " + table[i].key + " -> " + table[i].val);

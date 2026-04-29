@@ -3,18 +3,23 @@ package separatechaining;
 public class SeparateChainingHashST<Key, Value> {
     private int N;  // number of key-value pairs
     private int M;  // hash table size
-    private Node[] st;  // array of Node objects (single array)
+    private Node<Key, Value>[] st;  // array of Node objects (single array)
     
-    private static class Node {
-        Object key;
-        Object val;
-        Node next;
+    // Changed from private to public static for accessibility
+    public static class Node<Key, Value> {
+        public Key key;
+        public Value val;
+        public Node<Key, Value> next;
         
-        Node(Object key, Object val, Node next) {
+        Node(Key key, Value val, Node<Key, Value> next) {
             this.key = key;
             this.val = val;
             this.next = next;
         }
+        
+        public Key getKey() { return key; }
+        public Value getVal() { return val; }
+        public Node<Key, Value> getNext() { return next; }
     }
     
     public SeparateChainingHashST() {
@@ -23,7 +28,7 @@ public class SeparateChainingHashST<Key, Value> {
     
     public SeparateChainingHashST(int M) {
         this.M = M;
-        st = new Node[M];
+        st = (Node<Key, Value>[]) new Node[M];
     }
     
     private int hash(Key key) {
@@ -33,9 +38,9 @@ public class SeparateChainingHashST<Key, Value> {
     public Value get(Key key) {
         if (key == null) throw new IllegalArgumentException("Key cannot be null");
         int i = hash(key);
-        for (Node x = st[i]; x != null; x = x.next) {
+        for (Node<Key, Value> x = st[i]; x != null; x = x.next) {
             if (key.equals(x.key))
-                return (Value) x.val;
+                return x.val;
         }
         return null;
     }
@@ -48,13 +53,7 @@ public class SeparateChainingHashST<Key, Value> {
         }
         
         int i = hash(key);
-        for (Node x = st[i]; x != null; x = x.next) {
-            if (key.equals(x.key)) {
-                x.val = val;
-                return;
-            }
-        }
-        st[i] = new Node(key, val, st[i]);
+        st[i] = new Node<>(key, val, st[i]);
         N++;
     }
     
@@ -64,7 +63,7 @@ public class SeparateChainingHashST<Key, Value> {
         st[i] = delete(st[i], key);
     }
     
-    private Node delete(Node x, Key key) {
+    private Node<Key, Value> delete(Node<Key, Value> x, Key key) {
         if (x == null) return null;
         if (key.equals(x.key)) {
             N--;
@@ -94,15 +93,15 @@ public class SeparateChainingHashST<Key, Value> {
     public Iterable<Key> keys() {
         java.util.Queue<Key> queue = new java.util.LinkedList<>();
         for (int i = 0; i < M; i++) {
-            for (Node x = st[i]; x != null; x = x.next) {
-                queue.add((Key) x.key);
+            for (Node<Key, Value> x = st[i]; x != null; x = x.next) {
+                queue.add(x.key);
             }
         }
         return queue;
     }
     
     // Method for visualization
-    public Node[] getTable() {
+    public Node<Key, Value>[] getTable() {
         return st;
     }
-} 
+}
